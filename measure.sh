@@ -1,17 +1,16 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
 # Usage: measure.sh <target> [<duration>]
 
 PROGNAME=$(basename $0)
 BASEDIR=$(cd $(dirname $0); pwd)
 
-# Use Node.js v12.
-#
-# aribts doesn't work properly with Node.js v13 or newer due to an incompatible behavior
-# regarding `stream.Transform._flush()`.
-#
-# See https://github.com/nodejs/node/issues/31630 for details.
-NODE_IMAGE='node:12-buster-slim'
+NODE_IMAGE='node:lts-slim'
 
-if [ "$(uname)" != Linux ] || id -nG | grep -q docker; then
+if [ "$(uname)" != Linux ] || id -nG | grep -q docker
+then
   DOCKER='docker'
 else
   DOCKER='sudo docker'

@@ -16,17 +16,17 @@ performance measurement using [measure.sh](../measure.sh).
 Create a `prometheus` container, and start it in the background:
 
 ```shell
-docker-compose up -d
+docker compose up -d
 ```
 
 Show logs:
 
 ```shell
-docker-compose logs
+docker compose logs
 ```
 
 Stop the container, and remove it together with a data volume for the `prometheus` container:
 
 ```shell
-docker-compose down -v
+docker compose down -v
 ```

@@ -1,14 +1,15 @@
 'use strict';
 
-const aribts = require('aribts');
+const aribts = require('@chinachu/aribts');
 const http = require('http');
-const fetch = require('node-fetch');
 const ms = require('ms');
 const querystring = require('querystring');
 const streamToString = require('stream-to-string');
 const Table = require('easy-table');
 
-const program = require('commander');
+const { Command } = require('commander');
+const program = new Command();
+
 const packageJson = require('./package.json');
 
 const HELP = `
@@ -115,14 +116,12 @@ function timestamp() {
 
 function collectMetrics(target, duration, options) {
   const CHANNELS = [
-    { name: 'ex', sid: 3274101064 },
-    { name: 'ntv', sid: 3273801040 },
+    { name: 'mx', sid: 3239123608 },
     { name: 'etv', sid: 3273701032 },
     { name: 'nhk', sid: 3273601024 },
-    { name: 'bs1', sid: 400101 },
-    { name: 'bsp', sid: 400103 },
-    { name: 'bs-ntv', sid: 400141 },
-    { name: 'bs-ex', sid: 400151 },
+    { name: 'nkk-bs', sid: 400101 },
+    { name: 'bs11', sid: 400211 },
+    { name: 'ouj', sid: 400231 },
   ];
 
   if (!target) {
@@ -148,32 +147,30 @@ function collectMetrics(target, duration, options) {
 
   const reqs = CHANNELS.map((channel) => {
     console.error(`Reading TS packets from ${channel.name}...`);
-    metrics.streams[channel.name] = {};
+    metrics.streams[channel.name] = {
+      numBytes: 0,
+      numPackets: 0,
+      numDrops: 0,
+    };
     const req = http.request(
       `${target}/api/services/${channel.sid}/stream?decode=1`);
     req.on('response', (res) => {
-      const tsStream = new aribts.TsStream();
-      tsStream.on('info', (info) => {
-        collectStreamMetrics(info, metrics.streams[channel.name]);
+      res.on('data', (data) => {
+        metrics.streams[channel.name].numBytes += data.length;
       });
-      var numBytes = 0;
-      res.on('data', (data) => numBytes += data.length);
-      res.on('end', () => metrics.streams[channel.name].numBytes = numBytes);
+      const tsStream = new aribts.TsStream();
+      tsStream.on('packet', () => {
+        metrics.streams[channel.name].numPackets++;
+      });
+      tsStream.on('drop', () => {
+        metrics.streams[channel.name].numDrops++;
+      });
       res.pipe(tsStream);
       tsStream.resume();
     });
     req.end();
     return req;
   });
-
-  function collectStreamMetrics(info, metrics) {
-    metrics.numPackets = 0;
-    metrics.numDrops = 0;
-    for (const value of Object.values(info)) {
-      metrics.numPackets += value.packet;
-      metrics.numDrops += value.drop;
-    }
-  }
 
   async function stop() {
     metrics.start = start;
@@ -254,6 +251,10 @@ async function showSummary() {
     for (const met of metrics.system) {
       const base = Number(met.values[0][1]);
       const vals = met.values.filter((v) => v[0] >= start && v[0] <= end);
+      if (vals.length === 0) {
+        console.error(`No data avaiable for ${met.label}`);
+        continue;
+      }
       const min = vals.reduce((a, v) => Math.min(a, Number(v[1])), Number.MAX_VALUE);
       const max = vals.reduce((a, v) => Math.max(a, Number(v[1])), Number.MIN_VALUE);
       appendRow(table, columns, {

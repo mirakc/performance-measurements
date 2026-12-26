@@ -1,25 +1,9 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
 PROGNAME="$(basename $0)"
 BASEDIR=$(cd $(dirname $0); pwd)
-
-BASEURL=https://raw.githubusercontent.com/mirakc/performance-measurements/main
-
-DOCKER='docker'
-
-if which docker-compose >/dev/null 2>&1
-then
-  DOCKER_COMPOSE='docker-compose'
-else
-  DOCKER_COMPOSE='docker compose'
-fi
-
-if [ "$(uname)" != Linux ] || id -nG | grep -q docker
-then
-  DOCKER="$DOCKER"
-  DOCKER_COMPOSE="$DOCKER_COMPOSE"
-else
-  DOCKER="sudo $DOCKER"
-  DOCKER_COMPOSE="sudo $DOCKER_COMPOSE"
-fi
 
 UPSTREAM_IPADDR=
 TZ=Asia/Tokyo
@@ -45,8 +29,8 @@ COMMANDS:
   setup
     Setup a remote environment for performance measurements.
 
-    Create the "\$HOME/mirakc-perf" holder in the remote machine and copy files
-    from this repository.
+    Create the "/tmp/mirakc-perf" holder in the remote machine and copy files
+    from this project.
 
   up
     Create and start containers.
@@ -86,7 +70,7 @@ EOF
 
 setup() {
   UPSTREAM_IPADDR=$1
-  if [ -n "$2" ]
+  if [ -n "${2:-}" ]
   then
     TZ="$2"
   fi

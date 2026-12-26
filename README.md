@@ -5,82 +5,78 @@ The performance metrics described in
 collected by using the following command executed on a local PC:
 
 ```console
-$ sh measure.sh http://target:40772 10m >/dev/null
-Reading TS packets from ex...
-Reading TS packets from ntv...
+$ sh measure.sh http://${TARGET}:40772 10m >/dev/null
+Reading TS packets from mx...
 Reading TS packets from etv...
 Reading TS packets from nhk...
-Reading TS packets from bs1...
-Reading TS packets from bsp...
-Reading TS packets from bs-ntv...
-Reading TS packets from bs-ex...
+Reading TS packets from nkk-bs...
+Reading TS packets from bs11...
+Reading TS packets from ouj...
 CHANNEL  #BYTES      #PACKETS  #DROPS
 -------  ----------  --------  ------
-ex       1150992384  6122299   0
-ntv      1153122304  6133629   0
-etv      1179140096  6272021   0
-nhk      1140899840  6068616   0
-bs1      1436811264  7642613   0
-bsp      1294368768  6884940   0
-bs-ntv   1149140992  6112452   0
-bs-ex    1186283520  6310018   0
+mx       870531072   4630484   0
+etv      1184284672  6299386   0
+nhk      1076969472  5728561   0
+nkk-bs   1254539264  6673081   0
+bs11     1400160256  7447660   0
+ouj      456212480   2426662   0
 
 NAME    BASE  MIN   MAX   MIN+  MAX+
 ------  ----  ----  ----  ----  ----
-cpu     2     28    30    26    28
-memory  221   247   248   26    27
-load1   0.33  0.92  2.14  0.59  1.81
-tx      0     132   140   132   140
-rx      0     155   155   155   155
+cpu     1     17    19    16    18
+memory  343   359   373   16    30
+load1   0     0.24  1.22  0.24  1.22
+tx      0     84    93    84    93
+rx      0     118   119   118   119
 
 http://localhost:9090/graph?<query parameters for showing metrics>
 ```
 
 ## Results
 
-mirakc/2.0.0 (Apline):
+mirakc/3.4.98 (Alpine):
 
 ```
 NAME    BASE  MIN   MAX   MIN+  MAX+
 ------  ----  ----  ----  ----  ----
-cpu     2     28    30    26    28
-memory  221   247   248   26    27
-load1   0.33  0.92  2.14  0.59  1.81
-tx      0     132   140   132   140
-rx      0     155   155   155   155
+cpu     1     17    19    16    18
+memory  343   359   373   16    30
+load1   0     0.24  1.22  0.24  1.22
+tx      0     84    93    84    93
+rx      0     118   119   118   119
 ```
 
-mirakc/2.0.0 (Debian):
-
-```
-NAME    BASE  MIN   MAX   MIN+  MAX+
-------  ----  ----  ----  ----  ----
-cpu     1     27    29    26    28
-memory  226   252   253   26    27
-load1   0.06  0.7   1.63  0.64  1.57
-tx      0     125   135   125   135
-rx      0     155   155   155   155
-```
-
-Mirakurun/3.9.0-rc.2:
+mirakc/3.4.98 (Debian):
 
 ```
 NAME    BASE  MIN   MAX   MIN+  MAX+
 ------  ----  ----  ----  ----  ----
-cpu     1     33    37    32    36
-memory  299   411   420   112   121
-load1   0.14  1.05  1.93  0.91  1.79
-tx      0     122   136   122   136
-rx      0     154   155   154   155
+cpu     1     17    20    16    19
+memory  349   367   374   18    25
+load1   0     0.51  1.08  0.51  1.08
+tx      0     96    103   96    103
+rx      0     118   119   118   119
+```
+
+Mirakurun/4.3.0
+
+```
+NAME    BASE  MIN   MAX   MIN+  MAX+
+------  ----  ----  ----  ----  ----
+cpu     1     20    25    19    24
+memory  402   510   562   108   160
+load1   0     0.44  1.21  0.44  1.21
+tx      0     87    105   87    105
+rx      0     118   119   118   119
 ```
 
 ## Environment
 
 Target Server:
 
-* Raspberry Pi 4B (DRAM: 4GB)
+* Raspberry Pi 4B (ARM Cortex-A72, DRAM: 8GB)
   * [Raspberry Pi OS (64-bit)] Lite
-  * Linux rpi 5.15.84-v8+
+  * Linux Kernel: 6.18.65
   * Make sure that `cgroup_memory=1 cgroup_enable=memory` is specified in
     `cmdline.txt`
     * See https://github.com/raspberrypi/Raspberry-Pi-OS-64bit/issues/124
@@ -90,15 +86,15 @@ Target Server:
 
 Upstream Server:
 
-* ROCK64 (DRAM: 1GB)
-  * [Armbian] 22.11.4 Bullseye
-  * Linux 5.15.89-rockchip64
+* Mini PC (Intel Celeron N5105, DRAM: 8GB)
+  * Arch Linux
+  * Linux Kernel: 7.3.11
 * mirakc/mirakc:main-alpine
 * PLEX PX-Q3U4
 
 Docker Engine:
 
-* 23.0.0
+* 29.10.2
 
 ## How to collect performance metrics
 
@@ -117,49 +113,54 @@ EOF
 Launch a Prometheus server on the local PC:
 
 ```shell
-docker compose -f docker/prometheus/docker-compose.yml up -d
+docker compose -f docker/prometheus/compose.yaml up -d
 ```
 
 Setup a remote environment for performance measurements:
 
 ```shell
-# Replace with the IP address of your Mirakurun-compatible upstream server.
-UPSTREAM=192.168.2.34
+# Replace with your target server.
+TARGET=rpi
 
-sh remote.sh -r $TARGET_IPADDR setup $UPSTREAM
+# Replace with the IP address of your Mirakurun-compatible upstream server.
+UPSTREAM_IPADDR=192.168.2.34
+
+sh remote.sh -r $TARGET setup $UPSTREAM_IPADDR
 ```
 
 Perform measurement for each container:
 
 ```shell
+# Replace with your target server.
+TARGET=rpi
+
 # mirakc-alpine
-sh remote.sh -r $TARGET_IPADDR up mirakc-alpine
+bash remote.sh -r $TARGET up mirakc-alpine
 # Wait several minutes for the target server to go steady, then:
-sh measure.sh http://target:40772 10m >/dev/null
-sh remote.sh -r $TARGET_IPADDR down
+bash measure.sh http://${TARGET}:40772 10m >/dev/null
+bash remote.sh -r $TARGET down
 
 # mirakc-debian
-sh remote.sh -r $TARGET_IPADDR up mirakc-debian
-sh measure.sh http://target:40773 10m >/dev/null
-sh remote.sh -r $TARGET_IPADDR down
+bash remote.sh -r $TARGET up mirakc-debian
+bash measure.sh http://${TARGET}:40773 10m >/dev/null
+bash remote.sh -r $TARGET down
 
 # mirakurun
-sh remote.sh -r $TARGET_IPADDR up mirakurun
-sh measure.sh http://target:40774 10m >/dev/null
-sh remote.sh -r $TARGET_IPADDR down
+bash remote.sh -r $TARGET up mirakurun
+bash measure.sh http://${TARGET}:40774 10m >/dev/null
+bash remote.sh -r $TARGET down
 ```
 
 The command above performs:
 
-* Receiving TS streams from 4 GR and 4 BS services for 10 minutes
+* Receiving TS streams from 3 GR and 3 BS services for 10 minutes
 * Collecting system metrics by using [Prometheus] and [node_exporter]
-* Counting the number of dropped TS packets by using [node-aribts]
+* Counting the number of dropped TS packets by using [@chinachu/aribts]
 
 Several hundreds or thousands of dropped packets were sometimes detected during
 the performance measurement.  The same situation also occurred in Mirakurun.
 
 [Raspberry Pi OS (64-bit)]: https://www.raspberrypi.com/software/operating-systems/#raspberry-pi-os-64-bit
-[Armbian]: https://www.armbian.com/rock64/
 [Prometheus]: https://prometheus.io/
 [node_exporter]: https://github.com/prometheus/node_exporter
-[node-aribts]: https://www.npmjs.com/package/aribts
+[@chinachu/aribts]: https://github.com/Chinachu/node-aribts

@@ -42,8 +42,6 @@ services:
     <<: *common
     container_name: mirakurun
     image: chinachu/mirakurun
-    command: >-
-      sh /app/run.sh
     cap_add:
       - SYS_ADMIN
       - SYS_NICE
@@ -51,10 +49,14 @@ services:
       - '40774:40772'
     volumes:
       - mirakurun-data:/app-data
-      - ./mirakurun/run.sh:/app/run.sh
       - ./mirakurun/config:/app-config:ro
+      - ./mirakurun/startup:/opt/bin/startup:ro
+    tmpfs:
+      - /tmp
     environment:
       <<: *default-environment
+      DISABLE_PCSCD: 1
+      DISABLE_B25_TEST: 1
       MALLOC_ARENA_MAX: 2
 
   prometheus-node-exporter:
