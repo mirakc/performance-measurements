@@ -1,7 +1,7 @@
 # Performance measurements of tuner servers
 
 The performance metrics described in
-[this page](https://github.com/mirakc/mirakc#8-ts-streams-at-the-same-time) were
+[this page](https://github.com/mirakc/mirakc#6-ts-streams-at-the-same-time) were
 collected by using the following command executed on a local PC:
 
 ```console
